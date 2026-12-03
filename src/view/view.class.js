@@ -26,6 +26,16 @@ const ERROR_MESSAGES = {
 };
 const VALIDATED_FIELDS = Object.keys(ERROR_MESSAGES);
 
+// Botones de las tarjetas: las de la lista de libros y las del carrito
+const BOOK_ACTIONS = [
+    { action: 'cart', icon: 'add_shopping_cart', title: 'Añadir al carrito' },
+    { action: 'edit', icon: 'edit', title: 'Editar libro' },
+    { action: 'delete', icon: 'delete', title: 'Eliminar libro' },
+];
+const CART_ACTIONS = [
+    { action: 'remove-from-cart', icon: 'remove_shopping_cart', title: 'Quitar del carrito' },
+];
+
 export default class View {
     constructor() {
         this.booksList = document.getElementById('list');
@@ -37,7 +47,13 @@ export default class View {
         this.idInput = document.getElementById('id');
         this.moduleSelect = document.getElementById('moduleCode');
         this.messages = document.getElementById('messages');
-        this.pages = [this.booksList, this.form, this.about];
+        this.cart = document.getElementById('cart');
+        this.cartList = document.getElementById('cart-list');
+        this.cartTotal = document.getElementById('cart-total');
+        this.cartEmptyMessage = document.getElementById('cart-empty-msg');
+        this.buyButton = document.getElementById('cart-buy');
+        this.clearCartButton = document.getElementById('cart-clear');
+        this.pages = [this.booksList, this.form, this.about, this.cart];
 
         // Validamos nosotros (con nuestros mensajes), no el navegador
         this.bookForm.noValidate = true;
@@ -81,7 +97,7 @@ export default class View {
         books.forEach(book => this.renderBook(book, modules.find(module => module.code === book.moduleCode)));
     }
 
-    createBookCard(book, module) {
+    createBookCard(book, module, actions = BOOK_ACTIONS) {
         const moduleName = module ? module.cliteral : book.moduleCode;
         const card = document.createElement('div');
         card.className = 'card';
@@ -101,15 +117,10 @@ export default class View {
                 <h4>${book.price} €</h4>
             </div>
             <div class="card-actions">
-                <button type="button" data-action="cart" title="Añadir al carrito">
-                    <span class="material-icons">add_shopping_cart</span>
-                </button>
-                <button type="button" data-action="edit" title="Editar libro">
-                    <span class="material-icons">edit</span>
-                </button>
-                <button type="button" data-action="delete" title="Eliminar libro">
-                    <span class="material-icons">delete</span>
-                </button>
+                ${actions.map(({ action, icon, title }) => `
+                <button type="button" data-action="${action}" title="${title}">
+                    <span class="material-icons">${icon}</span>
+                </button>`).join('')}
             </div>`;
         return card;
     }
@@ -125,6 +136,22 @@ export default class View {
         const card = this.createBookCard(book, module);
         oldCard.replaceWith(card);
         return card;
+    }
+
+    // Pinta el carrito entero: es pequeño y así no hay que mantener tarjetas sueltas
+    renderCart(books, modules = []) {
+        this.cartList.innerHTML = '';
+        books.forEach(book => {
+            const module = modules.find(module => module.code === book.moduleCode);
+            this.cartList.appendChild(this.createBookCard(book, module, CART_ACTIONS));
+        });
+        const total = books.reduce((total, book) => total + Number(book.price), 0);
+        this.cartTotal.textContent = `Total: ${total.toFixed(2)} € (${books.length} ${books.length === 1 ? 'libro' : 'libros'})`;
+        const isEmpty = books.length === 0;
+        this.cartEmptyMessage.classList.toggle('hidden', !isEmpty);
+        this.cartTotal.classList.toggle('hidden', isEmpty);
+        this.buyButton.disabled = isEmpty;
+        this.clearCartButton.disabled = isEmpty;
     }
 
     removeBook(bookId) {
@@ -279,8 +306,8 @@ export default class View {
 
     // Los botones de las tarjetas se crean y destruyen dinámicamente, así que
     // ponemos un único escuchador en la lista (delegación de eventos).
-    onCardAction(action, handler) {
-        this.booksList.addEventListener('click', event => {
+    onCardAction(action, handler, container = this.booksList) {
+        container.addEventListener('click', event => {
             const button = event.target.closest(`button[data-action="${action}"]`);
             if (!button) {
                 return;
@@ -304,6 +331,26 @@ export default class View {
                 handler(bookId);
             }
         });
+    }
+
+    bindRemoveFromCart(handler) {
+        this.onCardAction('remove-from-cart', bookId => handler(bookId), this.cartList);
+    }
+
+    bindBuyCart(handler) {
+        this.buyButton.addEventListener('click', () => handler());
+    }
+
+    bindClearCart(handler) {
+        this.clearCartButton.addEventListener('click', () => {
+            if (window.confirm('¿Seguro que quieres vaciar el carrito?')) {
+                handler();
+            }
+        });
+    }
+
+    showAlert(message) {
+        window.alert(message);
     }
 
     showMessage(type, message) {

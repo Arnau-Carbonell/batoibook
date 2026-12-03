@@ -27,6 +27,9 @@ export default class Controller {
         this.view.bindAddToCart(this.handleAddToCart.bind(this));
         this.view.bindEditBook(this.handleEditBook.bind(this));
         this.view.bindRemoveBook(this.handleRemoveBook.bind(this));
+        this.view.bindRemoveFromCart(this.handleRemoveFromCart.bind(this));
+        this.view.bindBuyCart(this.handleBuyCart.bind(this));
+        this.view.bindClearCart(this.handleClearCart.bind(this));
         this.router.init();
 
         try {
@@ -38,6 +41,7 @@ export default class Controller {
             ]);
             this.view.renderModulesSelect(this.model.modules.data);
             this.view.renderBooksList(this.model.books.data, this.model.modules.data);
+            this.renderCart();
         } catch (error) {
             this.view.showMessage('error', error.message);
         }
@@ -109,10 +113,15 @@ export default class Controller {
         }
     }
 
+    renderCart() {
+        this.view.renderCart(this.model.cart.data, this.model.modules.data);
+    }
+
     handleAddToCart(bookId) {
         try {
             const book = this.findBook(bookId);
             this.model.cart.addItem(book);
+            this.renderCart();
             this.view.showMessage('info', `Libro ${book.id} añadido al carrito`);
         } catch (error) {
             this.view.showMessage('error', error.message);
@@ -135,11 +144,46 @@ export default class Controller {
             await this.model.books.removeBook(book.id);
             if (this.model.cart.getBookById(book.id).id !== undefined) {
                 this.model.cart.removeItem(book.id);
+                this.renderCart();
             }
             this.view.removeBook(book.id);
             this.view.showMessage('info', `Libro ${book.id} eliminado`);
         } catch (error) {
             this.view.showMessage('error', error.message);
         }
+    }
+
+    // Las ids que llegan de la vista son texto: buscamos el libro del carrito por su id real
+    handleRemoveFromCart(bookId) {
+        try {
+            const book = this.model.cart.data.find(book => String(book.id) === String(bookId));
+            if (!book) {
+                throw new Error(`El libro con id ${bookId} no está en el carrito`);
+            }
+            this.model.cart.removeItem(book.id);
+            this.renderCart();
+            this.view.showMessage('info', `Libro ${book.id} quitado del carrito`);
+        } catch (error) {
+            this.view.showMessage('error', error.message);
+        }
+    }
+
+    // Debería mandar el carrito a la API para que cobre y marque los libros como
+    // vendidos. De momento sólo avisamos al usuario y vaciamos el carrito.
+    handleBuyCart() {
+        if (this.model.cart.data.length === 0) {
+            this.view.showMessage('error', 'El carrito está vacío');
+            return;
+        }
+        const count = this.model.cart.data.length;
+        this.view.showAlert(`Compra realizada: ${count} ${count === 1 ? 'libro' : 'libros'}. ¡Gracias!`);
+        this.model.cart.clear();
+        this.renderCart();
+    }
+
+    handleClearCart() {
+        this.model.cart.clear();
+        this.renderCart();
+        this.view.showMessage('info', 'Carrito vaciado');
     }
 }

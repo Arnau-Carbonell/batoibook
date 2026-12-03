@@ -17,6 +17,7 @@ afterEach(() => {
 afterAll(() => server.close())
 
 beforeEach(() => {
+  localStorage.clear()
   window.location.hash = ''
   resetDB({ books: booksData, users: usersData, modules: modulesData })
   document.body.innerHTML = html
@@ -366,5 +367,101 @@ describe('Un libro de cada módulo', () => {
     controller.handleEditBook('1')
     chooseModule('0485')
     await vi.waitFor(() => expect(moduleError()).not.toBe(''))
+  })
+})
+
+describe('Página del carrito', () => {
+  const cartIds = () => [...document.querySelectorAll('#cart-list .card')].map(card => card.dataset.id)
+  const clickCartButton = bookId =>
+    document.querySelector(`#cart-list .card[data-id="${bookId}"] button[data-action="remove-from-cart"]`).click()
+
+  test('al añadir al carrito el libro aparece en la página del carrito', async () => {
+    await controller.init()
+    clickCardButton(1, 'cart')
+    clickCardButton(2, 'cart')
+    expect(cartIds()).toEqual(['1', '2'])
+    expect(document.getElementById('cart-total').textContent).toContain('40.00 €')
+  })
+
+  test('las tarjetas del carrito sólo tienen el botón de quitar', async () => {
+    await controller.init()
+    clickCardButton(1, 'cart')
+    const actions = [...document.querySelectorAll('#cart-list .card button')].map(button => button.dataset.action)
+    expect(actions).toEqual(['remove-from-cart'])
+  })
+
+  test('el botón de quitar saca el libro del carrito', async () => {
+    await controller.init()
+    clickCardButton(1, 'cart')
+    clickCardButton(2, 'cart')
+    clickCartButton(1)
+    expect(cartIds()).toEqual(['2'])
+    expect(controller.model.cart.data.map(book => book.id)).toEqual([2])
+  })
+
+  test('con el carrito vacío se indica y no se puede comprar ni vaciar', async () => {
+    await controller.init()
+    expect(cartIds()).toEqual([])
+    expect(document.getElementById('cart-empty-msg').classList.contains('hidden')).toBe(false)
+    expect(document.getElementById('cart-buy').disabled).toBe(true)
+    expect(document.getElementById('cart-clear').disabled).toBe(true)
+  })
+
+  test('realizar la compra muestra un alert y vacía el carrito', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    await controller.init()
+    clickCardButton(1, 'cart')
+    document.getElementById('cart-buy').click()
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(controller.model.cart.data).toHaveLength(0)
+    expect(cartIds()).toEqual([])
+  })
+
+  test('vaciar el carrito pide confirmación', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await controller.init()
+    clickCardButton(1, 'cart')
+
+    document.getElementById('cart-clear').click()
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(cartIds()).toEqual(['1'])
+
+    confirm.mockReturnValue(true)
+    document.getElementById('cart-clear').click()
+    expect(cartIds()).toEqual([])
+    expect(controller.model.cart.data).toHaveLength(0)
+  })
+
+  test('al borrar un libro de la aplicación desaparece también del carrito', async () => {
+    await controller.init()
+    clickCardButton(1, 'cart')
+    await controller.handleRemoveBook('1')
+    expect(cartIds()).toEqual([])
+  })
+
+  test('el carrito sigue ahí al volver a abrir la aplicación', async () => {
+    await controller.init()
+    clickCardButton(1, 'cart')
+    clickCardButton(2, 'cart')
+
+    // "Cerramos" y volvemos a abrir: página y controlador nuevos
+    document.body.innerHTML = html
+    controller = new Controller()
+    await controller.init()
+
+    expect(controller.model.cart.data.map(book => book.id)).toEqual([1, 2])
+    expect(cartIds()).toEqual(['1', '2'])
+  })
+
+  test('tras comprar o vaciar, al volver a abrir el carrito sigue vacío', async () => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {})
+    await controller.init()
+    clickCardButton(1, 'cart')
+    document.getElementById('cart-buy').click()
+
+    document.body.innerHTML = html
+    controller = new Controller()
+    await controller.init()
+    expect(cartIds()).toEqual([])
   })
 })

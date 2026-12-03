@@ -1,12 +1,19 @@
 import Book from './book.class.js';
+import { getStoredCart, storeCart } from '../services/cart.storage.js';
 
 export default class Cart {
     constructor() {
         this.data = [];
     }
 
+    // Recupera el carrito que había guardado en el LocalStorage
     populate() {
-        // De momento el carrito no se guarda en ningún sitio
+        this.data = getStoredCart().map(bookData => new Book(bookData));
+    }
+
+    // Cada cambio en el carrito se guarda para que no se pierda al cerrar
+    save() {
+        storeCart(this.data);
     }
 
     getBookById(bookId) {
@@ -19,6 +26,7 @@ export default class Cart {
         }
         const copy = new Book({ ...book });
         this.data.push(copy);
+        this.save();
         return copy;
     }
 
@@ -27,6 +35,12 @@ export default class Cart {
             throw new Error(`El libro con id ${bookId} no está en el carrito`);
         }
         this.data = this.data.filter(book => book.id !== bookId);
+        this.save();
+    }
+
+    clear() {
+        this.data = [];
+        this.save();
     }
 
     toString() {

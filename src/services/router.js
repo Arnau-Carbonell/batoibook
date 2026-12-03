@@ -1,6 +1,6 @@
 // Enrutador simple: muestra sólo la "página" indicada en el hash de la URL.
 // La ruta #edit muestra el formulario sin vaciarlo (se está editando un libro).
-const PAGES = ['list', 'form', 'about'];
+const PAGES = ['list', 'form', 'about', 'cart'];
 const DEFAULT_PAGE = 'list';
 
 export default class Router {

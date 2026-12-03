@@ -11,6 +11,7 @@ document.querySelector('#app').innerHTML = `
     <ul>
       <li><a href="#list">Ver Libros</a></li>
       <li><a href="#form">Añadir Libro</a></li>
+      <li><a href="#cart">Carrito</a></li>
       <li><a href="#about">Acerca de...</a></li>
     </ul>
   </nav>
@@ -76,6 +77,17 @@ document.querySelector('#app').innerHTML = `
           <button type="reset">Reset</button>
         </div>
       </form>
+    </div>
+
+    <div id="cart" class="hidden">
+      <h2>Carrito</h2>
+      <p id="cart-empty-msg">El carrito está vacío</p>
+      <div id="cart-list"></div>
+      <p id="cart-total" class="hidden"></p>
+      <div class="cart-buttons">
+        <button type="button" id="cart-buy" disabled>Realizar la compra</button>
+        <button type="button" id="cart-clear" disabled>Vaciar carrito</button>
+      </div>
     </div>
 
     <div id="about" class="hidden">

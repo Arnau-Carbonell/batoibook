@@ -8,7 +8,7 @@ import { html, booksData } from './fixtures/dom.js'
 let view
 let router
 
-const visible = () => ['list', 'form', 'about'].filter(id => !document.getElementById(id).classList.contains('hidden'))
+const visible = () => ['list', 'form', 'about', 'cart'].filter(id => !document.getElementById(id).classList.contains('hidden'))
 
 beforeEach(() => {
   window.location.hash = ''
@@ -31,6 +31,12 @@ describe('Router', () => {
     window.location.hash = '#about'
     router.navigate()
     expect(visible()).toEqual(['about'])
+  })
+
+  test('#cart muestra el carrito', () => {
+    window.location.hash = '#cart'
+    router.navigate()
+    expect(visible()).toEqual(['cart'])
   })
 
   test('una ruta desconocida muestra la lista', () => {

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, test } from 'vitest'
 import Cart from '../src/model/cart.class.js'
 import Book from '../src/model/book.class.js'
@@ -8,6 +9,7 @@ const book2 = new Book({ id: 2, userId: 8, moduleCode: '0485', publisher: 'Anaya
 let cart
 
 beforeEach(() => {
+  localStorage.clear()
   cart = new Cart()
 })
 
@@ -16,7 +18,38 @@ describe('Cart constructor y populate', () => {
     expect(cart.data).toEqual([])
   })
 
-  test('populate no hace nada por ahora', () => {
+  test('populate con el LocalStorage vacío deja el carrito vacío', () => {
+    cart.populate()
+    expect(cart.data).toEqual([])
+  })
+})
+
+describe('Persistencia en LocalStorage', () => {
+  test('lo que se añade sigue ahí en un carrito nuevo', () => {
+    cart.addItem(book1)
+    cart.addItem(book2)
+    const other = new Cart()
+    other.populate()
+    expect(other.data).toEqual([book1, book2])
+    expect(other.data[0]).toBeInstanceOf(Book)
+  })
+
+  test('también se guarda al quitar y al vaciar', () => {
+    cart.addItem(book1)
+    cart.addItem(book2)
+    cart.removeItem(1)
+    let other = new Cart()
+    other.populate()
+    expect(other.data.map(book => book.id)).toEqual([2])
+
+    cart.clear()
+    other = new Cart()
+    other.populate()
+    expect(other.data).toEqual([])
+  })
+
+  test('si lo guardado no es válido empieza con el carrito vacío', () => {
+    localStorage.setItem('batoibook-cart', '{esto no es json')
     cart.populate()
     expect(cart.data).toEqual([])
   })
